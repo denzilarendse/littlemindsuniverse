@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const root=path.resolve(new URL('..',import.meta.url).pathname);
+const root=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 const app=fs.readFileSync(path.join(root,'assets/app.js'),'utf8');
 const migration=fs.readFileSync(path.join(root,'database/migrations/20261001_transactional_teacher_publish_and_privacy_deny.sql'),'utf8');
 

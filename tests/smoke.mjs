@@ -1,5 +1,6 @@
-import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
-const root=path.resolve(new URL('..',import.meta.url).pathname);const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';import path from 'node:path';import assert from 'node:assert/strict';
+const root=path.resolve(fileURLToPath(new URL('..',import.meta.url)));const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 for(const f of ['index.html','assets/app.js','assets/app.css','assets/runtime-config.js','api/milo.js','database/migrations/20260926_littleminds_connect_foundation.sql','manifest.json','sw.js','data/curriculum-year.json','vercel.json','netlify.toml'])assert.ok(fs.existsSync(path.join(root,f)),`Missing ${f}`);
 assert.equal(fs.existsSync(path.join(root,'api/whatsapp.js')),false,'WhatsApp API must not remain a production dependency');
 assert.equal(fs.existsSync(path.join(root,'api/payfast.js')),false,'PayFast checkout must not ship in public testing');

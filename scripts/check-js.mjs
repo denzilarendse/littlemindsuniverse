@@ -2,15 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const root = path.resolve(new URL('..', import.meta.url).pathname);
-const skipDirs = new Set(['node_modules', 'dist', '.git', '.vercel', '.netlify']);
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const skipNames = new Set(['node_modules', 'dist', '.git', '.vercel', '.netlify', 'Zips', 'littlemindsuniverse archive 1', 'Milo cirriculum']);
 const files = [];
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.includes('.before-')) continue;
+    if (skipNames.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!skipDirs.has(entry.name)) walk(full);
+      walk(full);
     } else if (/\.(?:js|mjs)$/.test(entry.name)) files.push(full);
   }
 }
