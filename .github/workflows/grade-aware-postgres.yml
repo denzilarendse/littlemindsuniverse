@@ -10,6 +10,9 @@ on:
       - 'database/migrations/20261213130000_guardian_grade_management.sql'
       - 'tests/fixtures/grade-aware-postgres-baseline.sql'
       - 'tests/grade-aware-postgres.test.sql'
+      - 'tests/grade-aware-curriculum.test.mjs'
+      - 'assets/app.js'
+      - 'api/milo.js'
       - '.github/workflows/grade-aware-postgres.yml'
 
 permissions:
