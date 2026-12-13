@@ -12,7 +12,7 @@ create table if not exists public.curriculum_topics (
   caps_reference text not null,
   source_reference text,
   review_status text not null default 'draft',
-  reviewed_by uuid,
+  reviewed_by uuid references public.profiles(id) on delete restrict,
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -21,10 +21,15 @@ create table if not exists public.curriculum_topics (
   constraint curriculum_topics_review_status_valid check (review_status in ('draft','in_review','approved','retired')),
   constraint curriculum_topics_names_valid check (
     jsonb_typeof(topic_names)='object'
-    and topic_names ? 'en'
+    and topic_names ? 'en' and topic_names ? 'af' and topic_names ? 'xh'
     and length(btrim(coalesce(topic_names->>'en',''))) between 1 and 240
+    and length(btrim(coalesce(topic_names->>'af',''))) between 1 and 240
+    and length(btrim(coalesce(topic_names->>'xh',''))) between 1 and 240
   ),
-  constraint curriculum_topics_reference_valid check (length(btrim(caps_reference)) between 1 and 500)
+  constraint curriculum_topics_reference_valid check (length(btrim(caps_reference)) between 1 and 500),
+  constraint curriculum_topics_approval_audit_valid check (
+    review_status <> 'approved' or (reviewed_by is not null and reviewed_at is not null)
+  )
 );
 
 create index if not exists curriculum_topics_grade_subject_approved_idx
