@@ -28,7 +28,8 @@ create table public.learners (
   country_code text not null default 'ZA',
   curriculum_code text not null default 'CAPS',
   stage_code text not null default 'EE24',
-  active boolean not null default true
+  active boolean not null default true,
+  updated_at timestamptz not null default now()
 );
 create table public.guardian_learner_links (
   guardian_profile_id uuid not null,
