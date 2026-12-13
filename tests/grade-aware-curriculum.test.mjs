@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const migration = fs.readFileSync(path.join(root, 'database/migrations/20261213120000_grade_aware_curriculum_foundation.sql'), 'utf8');
+const api = fs.readFileSync(path.join(root, 'api/milo.js'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'assets/app.js'), 'utf8');
 
 test('grade-aware fields are additive and preserve existing ungraded learners', () => {
   assert.match(migration, /add column if not exists grade_level text/i);
@@ -51,4 +53,25 @@ test('session RPC privileges remain restricted to authenticated callers', () => 
   assert.match(migration, /revoke all on function public\.start_milo_learning_session_v2[\s\S]*?from public/i);
   assert.match(migration, /revoke all on function public\.start_milo_learning_session_v2[\s\S]*?from anon/i);
   assert.match(migration, /grant execute on function public\.start_milo_learning_session_v2[\s\S]*?to authenticated/i);
+});
+
+test('parent onboarding captures grade as an optional trusted learner field', () => {
+  assert.match(app, /managedLearnerGrade/);
+  assert.match(app, /p_grade_level:grade/);
+  assert.match(migration, /create function public\.create_managed_learner[\s\S]*?p_grade_level text default null/i);
+  assert.match(migration, /grade_level, active/i);
+});
+
+test('teacher drafts can be scoped to a school grade without changing developmental stage', () => {
+  assert.match(app, /lessonGrade/);
+  assert.match(app, /p_curriculum_grade:grade/);
+  assert.match(migration, /create function public\.create_teacher_draft_with_skill[\s\S]*?p_curriculum_grade text default null/i);
+  assert.match(migration, /curriculum_code, curriculum_grade, week_number/i);
+});
+
+test('Milo loads grade and topic metadata from trusted database fields', () => {
+  assert.match(api, /grade_level/);
+  assert.match(api, /curriculum_grade,curriculum_topic_id,curriculum_version/);
+  assert.match(api, /School grade \(trusted learner record\)/);
+  assert.match(api, /Assigned curriculum topic ID/);
 });
