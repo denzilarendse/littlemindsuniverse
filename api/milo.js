@@ -178,6 +178,9 @@ async function resolveTrustedLearningContext({
     subject: null,
     curriculum: null,
     stageCode: null,
+    gradeLevel: null,
+    curriculumTopicId: null,
+    curriculumVersion: null,
     age: Number.isFinite(Number(requestedAge)) ? Math.min(18, Math.max(2, Number(requestedAge))) : null,
     learningLanguage: null,
     homeLanguage: null
@@ -186,7 +189,7 @@ async function resolveTrustedLearningContext({
   if (role !== 'learner') return base;
 
   const learners = await adminGet(
-    'learners?select=id,user_id,birth_date,country_code,curriculum_code,stage_code,home_language,learning_language,second_language&user_id=eq.'
+    'learners?select=id,user_id,birth_date,country_code,curriculum_code,stage_code,grade_level,home_language,learning_language,second_language&user_id=eq.'
       + encodeURIComponent(user.id)
       + '&active=eq.true&limit=1'
   );
@@ -198,6 +201,7 @@ async function resolveTrustedLearningContext({
     learnerId: learner.id,
     curriculum: learner.curriculum_code || null,
     stageCode: learner.stage_code || null,
+    gradeLevel: learner.grade_level || null,
     age: ageFromBirthDate(learner.birth_date) || ageForStage(learner.stage_code) || base.age,
     learningLanguage: learner.learning_language || learner.home_language || null,
     homeLanguage: learner.home_language || null
@@ -218,7 +222,7 @@ async function resolveTrustedLearningContext({
   }
 
   const items = await adminGet(
-    'learning_items?select=id,item_type,day_role,content_json,curriculum_code,subject&id=eq.'
+    'learning_items?select=id,item_type,day_role,content_json,curriculum_code,curriculum_grade,curriculum_topic_id,curriculum_version,subject&id=eq.'
       + encodeURIComponent(learningItemId)
       + '&limit=1'
   );
@@ -238,7 +242,10 @@ async function resolveTrustedLearningContext({
     level,
     learningItemId,
     subject: item.subject || assignment.subject || null,
-    curriculum: item.curriculum_code || assignment.curriculum_code || trusted.curriculum
+    curriculum: item.curriculum_code || assignment.curriculum_code || trusted.curriculum,
+    gradeLevel: trusted.gradeLevel,
+    curriculumTopicId: item.curriculum_topic_id || null,
+    curriculumVersion: item.curriculum_version || null
   };
 }
 
@@ -566,6 +573,9 @@ export async function createMiloReply(req) {
 Learner age: ${safeAge}.
 Learner stage: ${stage.label} (${stage.code}).
 Curriculum: ${String(effectiveCurriculum).slice(0, 100)}.
+School grade (trusted learner record): ${trusted.gradeLevel || 'not recorded; do not infer from age or stage'}.
+Assigned curriculum topic ID: ${trusted.curriculumTopicId || 'not specified'}.
+Curriculum corpus version: ${trusted.curriculumVersion || 'not specified'}.
 Subject: ${String(effectiveSubject).slice(0, 100)}.
 ${effectiveTopic ? `Trusted curriculum topic: ${String(effectiveTopic).slice(0, 120)}.` : ''}
 Session mode: ${sessionMode}.
