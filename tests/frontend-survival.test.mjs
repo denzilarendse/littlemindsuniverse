@@ -14,10 +14,11 @@ const wire = app.slice(wireStart, wireEnd);
 test('every rendered data-action control has an explicit wire binding', () => {
   const actions = [...new Set([...app.matchAll(/data-action="([^"]+)"/g)].map(match => match[1]))].sort();
   assert.deepEqual(actions, [
-    'add-managed-learner','edit-learner-grade',
+    'add-managed-learner',
     'auth',
     'create-class',
     'create-lesson',
+    'edit-learner-grade',
     'join-classroom',
     'milo-continue-curriculum',
     'milo-finish',
