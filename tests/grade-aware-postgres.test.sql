@@ -43,7 +43,7 @@ begin
 
   perform set_config('request.jwt.claim.sub',v_teacher::text,true);
   v_item := public.create_teacher_draft_with_skill(
-    v_classroom,'Grade five task','Mathematics','Complete the task.',2,v_skill,'5'
+    v_classroom,'Grade five task','Mathematics','Complete the task.',2::smallint,v_skill,'5'
   );
   if v_item.curriculum_grade <> '5' then
     raise exception 'Teacher draft did not retain curriculum grade.';
