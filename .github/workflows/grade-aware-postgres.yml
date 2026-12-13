@@ -1,0 +1,56 @@
+name: grade-aware-postgres-contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'database/migrations/20261213120000_grade_aware_curriculum_foundation.sql'
+      - 'tests/fixtures/grade-aware-postgres-baseline.sql'
+      - 'tests/grade-aware-postgres.test.sql'
+      - '.github/workflows/grade-aware-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-17-contract:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lmu_contract
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lmu_contract"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: lmu_contract
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create isolated LMU dependency contract
+        run: psql -v ON_ERROR_STOP=1 -f tests/fixtures/grade-aware-postgres-baseline.sql
+      - name: Apply migration and exercise grade boundaries in a rollback transaction
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          \i database/migrations/20261213120000_grade_aware_curriculum_foundation.sql
+          \i tests/grade-aware-postgres.test.sql
+          ROLLBACK;
+          SQL
+      - name: Confirm rollback restored the pre-migration schema
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='learners' AND column_name='grade_level') THEN RAISE EXCEPTION 'Rollback did not remove grade_level'; END IF; IF to_regprocedure('public.create_managed_learner(text,text,text,text,text)') IS NOT NULL THEN RAISE EXCEPTION 'Rollback did not remove replacement learner RPC'; END IF; END \$\$;"
