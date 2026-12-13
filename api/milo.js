@@ -183,6 +183,9 @@ async function resolveTrustedLearningContext({
     curriculumVersion: null,
     curriculumTopicName: null,
     curriculumTopicReference: null,
+    curriculumTopicOutcomes: [],
+    curriculumTopicConcepts: [],
+    curriculumCognitiveLevels: [],
     age: Number.isFinite(Number(requestedAge)) ? Math.min(18, Math.max(2, Number(requestedAge))) : null,
     learningLanguage: null,
     homeLanguage: null
@@ -239,9 +242,12 @@ async function resolveTrustedLearningContext({
   const level = assessment ? (configuredHelp ?? 1) : (configuredHelp ?? clamp(requestedHelpLevel));
   let curriculumTopicName = null;
   let curriculumTopicReference = null;
+  let curriculumTopicOutcomes = [];
+  let curriculumTopicConcepts = [];
+  let curriculumCognitiveLevels = [];
   if (item.curriculum_topic_id) {
     const topics = await adminGet(
-      'curriculum_topics?select=topic_names,caps_reference&curriculum_code=eq.'
+      'curriculum_topics?select=topic_names,topic_content,cognitive_levels,caps_reference&curriculum_code=eq.'
         + encodeURIComponent(item.curriculum_code || trusted.curriculum || 'CAPS')
         + '&curriculum_version=eq.' + encodeURIComponent(item.curriculum_version || '')
         + '&grade_level=eq.' + encodeURIComponent(item.curriculum_grade || '')
@@ -253,6 +259,10 @@ async function resolveTrustedLearningContext({
     const names = topic.topic_names && typeof topic.topic_names === 'object' ? topic.topic_names : {};
     curriculumTopicName = names[trusted.learningLanguage] || names.en || null;
     curriculumTopicReference = topic.caps_reference || null;
+    const content = topic.topic_content && typeof topic.topic_content === 'object' ? topic.topic_content : {};
+    curriculumTopicOutcomes = content.learning_outcomes?.[trusted.learningLanguage] || content.learning_outcomes?.en || [];
+    curriculumTopicConcepts = content.key_concepts?.[trusted.learningLanguage] || content.key_concepts?.en || [];
+    curriculumCognitiveLevels = Array.isArray(topic.cognitive_levels) ? topic.cognitive_levels : [];
   }
 
   return {
@@ -266,7 +276,10 @@ async function resolveTrustedLearningContext({
     curriculumTopicId: item.curriculum_topic_id || null,
     curriculumVersion: item.curriculum_version || null,
     curriculumTopicName,
-    curriculumTopicReference
+    curriculumTopicReference,
+    curriculumTopicOutcomes,
+    curriculumTopicConcepts,
+    curriculumCognitiveLevels
   };
 }
 
