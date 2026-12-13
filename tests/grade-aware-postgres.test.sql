@@ -66,7 +66,7 @@ begin
   update public.learners set grade_level='6' where id=v_learner_id;
   begin
     perform public.start_milo_learning_session_v2(
-      v_learner_id,v_item.id,null,'adaptive_practice','practice',2,'{}'::jsonb
+      v_learner_id,v_item.id,null,'adaptive_practice','practice',2::smallint,'{}'::jsonb
     );
   exception when others then
     v_rejected := true;
