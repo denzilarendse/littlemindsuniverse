@@ -348,7 +348,7 @@ begin
   end if;
   if trim(coalesce(p_title, '')) = '' then raise exception 'A title is required.'; end if;
   if trim(coalesce(p_instructions, '')) = '' then raise exception 'Instructions are required.'; end if;
-  if p_help_level not between 0 and 5 then raise exception 'Help level must be between 0 and 5.'; end if;
+  if p_help_level is null or p_help_level not between 0 and 5 then raise exception 'Help level must be between 0 and 5.'; end if;
   if p_skill_id is null then raise exception 'Select a curriculum skill.'; end if;
   if v_grade is not null and v_grade not in ('R','1','2','3','4','5','6','7','8','9','10','11','12') then
     raise exception 'School grade must be R or a grade from 1 to 12.';
