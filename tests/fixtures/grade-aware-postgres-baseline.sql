@@ -12,7 +12,7 @@ $$;
 create type public.app_role as enum ('parent','teacher','learner','admin');
 create type public.learning_item_status as enum ('draft','published','archived');
 create type public.membership_status as enum ('active','inactive');
-create type public.recipient_learning_status as enum ('assigned','submitted','completed');
+create type public.recipient_learning_status as enum ('assigned','started','submitted','reviewed');
 create type public.learning_item_type as enum ('lesson','activity');
 create type public.learning_item_source as enum ('teacher','milo');
 
