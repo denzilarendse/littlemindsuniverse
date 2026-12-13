@@ -34,6 +34,24 @@ begin
   if (select stage_code from public.learners where id=v_created) <> 'F57' then
     raise exception 'Developmental stage was not preserved separately.';
   end if;
+  if not public.set_guardian_learner_grade(v_created,'6') then
+    raise exception 'Verified primary guardian grade update returned false.';
+  end if;
+  if (select grade_level from public.learners where id=v_created) <> '6' then
+    raise exception 'Existing learner grade was not updated.';
+  end if;
+  v_rejected := false;
+  begin
+    perform public.set_guardian_learner_grade(v_learner_id,'6');
+  exception when others then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Guardian must not update a learner without a verified primary link.';
+  end if;
+  if not public.set_guardian_learner_grade(v_created,'5') then
+    raise exception 'Primary guardian could not restore the correct grade.';
+  end if;
   v_legacy_created := public.create_managed_learner('Legacy RPC caller','F57','CAPS','ZA');
   if (select grade_level from public.learners where id=v_legacy_created) is not null then
     raise exception 'Four-argument onboarding call must remain compatible and ungraded.';
