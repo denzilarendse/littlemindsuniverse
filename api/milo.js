@@ -181,6 +181,8 @@ async function resolveTrustedLearningContext({
     gradeLevel: null,
     curriculumTopicId: null,
     curriculumVersion: null,
+    curriculumTopicName: null,
+    curriculumTopicReference: null,
     age: Number.isFinite(Number(requestedAge)) ? Math.min(18, Math.max(2, Number(requestedAge))) : null,
     learningLanguage: null,
     homeLanguage: null
@@ -235,6 +237,23 @@ async function resolveTrustedLearningContext({
     || dayRole === 'sunday_assessment';
   const configuredHelp = optionalConfiguredHelp(item.content_json);
   const level = assessment ? (configuredHelp ?? 1) : (configuredHelp ?? clamp(requestedHelpLevel));
+  let curriculumTopicName = null;
+  let curriculumTopicReference = null;
+  if (item.curriculum_topic_id) {
+    const topics = await adminGet(
+      'curriculum_topics?select=topic_names,caps_reference&curriculum_code=eq.'
+        + encodeURIComponent(item.curriculum_code || trusted.curriculum || 'CAPS')
+        + '&curriculum_version=eq.' + encodeURIComponent(item.curriculum_version || '')
+        + '&grade_level=eq.' + encodeURIComponent(item.curriculum_grade || '')
+        + '&topic_id=eq.' + encodeURIComponent(item.curriculum_topic_id)
+        + '&review_status=eq.approved&limit=1'
+    );
+    const topic = Array.isArray(topics) ? topics[0] : null;
+    if (!topic) throw new HttpError(409, 'The assigned curriculum topic is no longer approved. Ask the teacher to review this learning item.');
+    const names = topic.topic_names && typeof topic.topic_names === 'object' ? topic.topic_names : {};
+    curriculumTopicName = names[trusted.learningLanguage] || names.en || null;
+    curriculumTopicReference = topic.caps_reference || null;
+  }
 
   return {
     ...trusted,
@@ -245,7 +264,9 @@ async function resolveTrustedLearningContext({
     curriculum: item.curriculum_code || assignment.curriculum_code || trusted.curriculum,
     gradeLevel: trusted.gradeLevel,
     curriculumTopicId: item.curriculum_topic_id || null,
-    curriculumVersion: item.curriculum_version || null
+    curriculumVersion: item.curriculum_version || null,
+    curriculumTopicName,
+    curriculumTopicReference
   };
 }
 
@@ -560,7 +581,7 @@ export async function createMiloReply(req) {
     : null;
   const effectiveCurriculum = trusted.curriculum || context.curriculum || 'country curriculum first';
   const effectiveSubject = trustedTutorSkill?.subject || trusted.subject || String(context.subject || 'general learning').slice(0, 100);
-  const effectiveTopic = trustedTutorSkill?.name || null;
+  const effectiveTopic = trustedTutorSkill?.name || trusted.curriculumTopicName || null;
   const reviewedMasteryGuidance = masteryGuidance(masteryRows);
   const assessmentGuidance = trusted.assessment
     ? `ASSESSMENT MODE: protect independent evidence. This assessment context was derived from a server-authorized assigned learning item. Apply only help level ${level}. Never reveal, complete, verify or substantially narrow the learner's answer beyond that authorized help level.`
