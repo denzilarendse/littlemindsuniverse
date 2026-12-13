@@ -137,3 +137,18 @@ test('teacher topic mapping is draft-only and publish-time approval is enforced'
   assert.match(topicCatalogue, /before insert or update of status,curriculum_code,curriculum_grade,curriculum_topic_id,curriculum_version/i);
   assert.match(topicCatalogue, /selected curriculum topic is not approved/i);
 });
+
+test('teacher UI exposes approved grade-specific CAPS topics and saves selected topic metadata', () => {
+  assert.match(app, /get_teacher_curriculum_topics/);
+  assert.match(app, /id="lessonTopic"/);
+  assert.match(app, /No educator-approved CAPS topics are loaded for this grade yet/);
+  assert.match(app, /set_teacher_learning_item_topic/);
+});
+
+test('Milo resolves only approved curriculum topic metadata from trusted server catalogue', () => {
+  assert.match(api, /curriculum_topics\?select=topic_names,caps_reference/);
+  assert.match(api, /review_status=eq\.approved/);
+  assert.match(api, /The assigned curriculum topic is no longer approved/);
+  assert.match(api, /trusted\.curriculumTopicName/);
+  assert.match(api, /CAPS source reference/);
+});
