@@ -82,3 +82,8 @@ test('teacher publishing blocks grade or curriculum mismatches before assigning 
   assert.match(migration, /l\.curriculum_code is distinct from v_item\.curriculum_code/i);
   assert.match(migration, /Every selected learner must have the item school grade and curriculum recorded/i);
 });
+
+test('teacher assignment picker shows each learner school grade before publishing', () => {
+  assert.match(app, /select\('id,display_name,stage_code,grade_level'\)/);
+  assert.match(app, /School grade not recorded/);
+});
