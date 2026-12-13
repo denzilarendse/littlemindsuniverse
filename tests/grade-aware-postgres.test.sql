@@ -85,6 +85,12 @@ begin
   if v_item.curriculum_grade <> '5' then
     raise exception 'Teacher draft did not retain curriculum grade.';
   end if;
+  v_legacy_item := public.create_teacher_draft_with_skill(
+    v_classroom,'Legacy unscoped teacher task','Mathematics','Complete the task.',2::smallint,v_skill
+  );
+  if v_legacy_item.curriculum_grade is not null then
+    raise exception 'Legacy six-argument teacher draft call must remain unscoped.';
+  end if;
   select count(*) into v_topic_count from public.get_teacher_curriculum_topics('5');
   if v_topic_count <> 1 then
     raise exception 'Teacher topic browser must return approved grade topics only.';
