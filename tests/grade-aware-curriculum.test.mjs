@@ -95,3 +95,13 @@ test('migration function definitions are complete and not interleaved', () => {
   assert.equal(migration.includes("if v_country !~ '^[A-Z]{2}\n  p_learner_id"), false);
   assert.equal(migration.includes("start_milo_learning_session_v2(create or replace"), false);
 });
+
+test('parent grade selector renders grades R through 12 without an out-of-scope loop variable', () => {
+  assert.match(app, /Array\.from\(\{length:12\},\(_,i\)=>/);
+  assert.doesNotMatch(app, /<option value="\$\{i\+1\}">Grade \$\{i\+1\}<\/option><option value="\$\{i\+1\}">/);
+});
+
+test('teacher assignment picker displays trusted grade or an explicit missing-grade label', () => {
+  assert.match(app, /select\('id,display_name,stage_code,grade_level'\)/);
+  assert.match(app, /l\.grade_level\?'Grade '\+esc\(l\.grade_level\):'School grade not recorded'/);
+});
