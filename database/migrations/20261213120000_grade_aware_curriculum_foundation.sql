@@ -318,6 +318,95 @@ $function$;
 revoke all on function public.create_managed_learner(text,text,text,text,text) from public, anon;
 grant execute on function public.create_managed_learner(text,text,text,text,text) to authenticated;
 
+-- Extend teacher draft creation with an optional school-grade scope.
+-- The grade is not inferred from classroom age band or Milo developmental stage.
+drop function if exists public.create_teacher_draft_with_skill(uuid,text,text,text,smallint,uuid);
+
+create function public.create_teacher_draft_with_skill(
+  p_classroom_id uuid,
+  p_title text,
+  p_subject text,
+  p_instructions text,
+  p_help_level smallint,
+  p_skill_id uuid,
+  p_curriculum_grade text default null
+)
+returns public.learning_items
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_item public.learning_items;
+  v_week smallint;
+  v_grade text := nullif(upper(trim(coalesce(p_curriculum_grade, ''))), '');
+begin
+  if (select auth.uid()) is null then raise exception 'You must be signed in.'; end if;
+  if not public.is_current_user_teacher() then raise exception 'Teacher access required.'; end if;
+  if not public.teacher_owns_classroom(p_classroom_id) then
+    raise exception 'You are not authorized to manage this classroom.';
+  end if;
+  if trim(coalesce(p_title, '')) = '' then raise exception 'A title is required.'; end if;
+  if trim(coalesce(p_instructions, '')) = '' then raise exception 'Instructions are required.'; end if;
+  if p_help_level not between 0 and 5 then raise exception 'Help level must be between 0 and 5.'; end if;
+  if p_skill_id is null then raise exception 'Select a curriculum skill.'; end if;
+  if v_grade is not null and v_grade not in ('R','1','2','3','4','5','6','7','8','9','10','11','12') then
+    raise exception 'School grade must be R or a grade from 1 to 12.';
+  end if;
+
+  if not exists (
+    select 1
+    from public.skills s
+    join public.classrooms c on c.id = p_classroom_id
+    where s.id = p_skill_id and s.active = true
+      and s.curriculum_code = c.curriculum_code
+      and (
+        s.stage_code is null or s.stage_code in (
+          select distinct l.stage_code
+          from public.classroom_members cm
+          join public.learners l on l.id = cm.learner_id
+          where cm.classroom_id = c.id and cm.status = 'active'
+        )
+      )
+  ) then
+    raise exception 'Selected skill is not available for this classroom.';
+  end if;
+
+  select coalesce(max(lwp.week_number) filter (where lwp.week_number between 1 and 40), 1)::smallint
+  into v_week
+  from public.classroom_members cm
+  join public.classrooms c on c.id = cm.classroom_id
+  left join public.learner_week_progress lwp
+    on lwp.learner_id = cm.learner_id
+   and lwp.curriculum_code = c.curriculum_code
+  where cm.classroom_id = p_classroom_id
+    and cm.status = 'active';
+
+  insert into public.learning_items(
+    classroom_id, teacher_profile_id, item_type, title, subject, instructions,
+    content_json, curriculum_code, curriculum_grade, week_number,
+    day_role, source, status
+  )
+  select c.id, (select auth.uid()), 'lesson', trim(p_title),
+         nullif(trim(coalesce(p_subject, '')), ''),
+         trim(p_instructions),
+         jsonb_build_object('helpLevel', p_help_level, 'authentic', true),
+         coalesce(c.curriculum_code, 'CAPS'), v_grade, v_week,
+         'teaching', 'teacher', 'draft'
+  from public.classrooms c
+  where c.id = p_classroom_id
+  returning * into v_item;
+
+  insert into public.learning_item_skills(learning_item_id, skill_id, is_primary)
+  values (v_item.id, p_skill_id, true);
+
+  return v_item;
+end;
+$function$;
+
+revoke all on function public.create_teacher_draft_with_skill(uuid,text,text,text,smallint,uuid,text) from public, anon;
+grant execute on function public.create_teacher_draft_with_skill(uuid,text,text,text,smallint,uuid,text) to authenticated;
+
 create or replace function public.start_milo_learning_session_v2(
   p_learner_id uuid,
   p_learning_item_id uuid,
