@@ -6,6 +6,7 @@ on:
     paths:
       - 'database/migrations/20261213120000_grade_aware_curriculum_foundation.sql'
       - 'database/migrations/20261213130000_guardian_grade_management.sql'
+      - 'database/migrations/20261213140000_curriculum_topic_catalogue.sql'
       - 'database/migrations/20261213130000_guardian_grade_management.sql'
       - 'tests/fixtures/grade-aware-postgres-baseline.sql'
       - 'tests/grade-aware-postgres.test.sql'
@@ -48,6 +49,7 @@ jobs:
             printf 'BEGIN;\n'
             cat database/migrations/20261213120000_grade_aware_curriculum_foundation.sql
             cat database/migrations/20261213130000_guardian_grade_management.sql
+            cat database/migrations/20261213140000_curriculum_topic_catalogue.sql
             printf '\n'
             cat tests/grade-aware-postgres.test.sql
             printf '\nROLLBACK;\n'
@@ -65,6 +67,15 @@ jobs:
               WHERE table_schema='public' AND table_name='learners' AND column_name='grade_level'
             ) THEN
               RAISE EXCEPTION 'Rollback did not remove grade_level';
+            END IF;
+            IF to_regclass('public.curriculum_topics') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove curriculum topic catalogue';
+            END IF;
+            IF to_regprocedure('public.get_teacher_curriculum_topics(text)') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove curriculum topic browser RPC';
+            END IF;
+            IF to_regprocedure('public.set_teacher_learning_item_topic(uuid,text)') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove teacher topic mapping RPC';
             END IF;
             IF to_regprocedure('public.set_guardian_learner_grade(uuid,text)') IS NOT NULL THEN
               RAISE EXCEPTION 'Rollback did not remove guardian grade RPC';
