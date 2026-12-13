@@ -102,7 +102,7 @@ begin
   if v_grade is not null and v_grade not in ('R','1','2','3','4','5','6','7','8','9','10','11','12') then
     raise exception 'School grade must be R or a grade from 1 to 12.';
   end if;
-  insert into public.learners(user_id,created_by,display_name,country_code,curriculum_code,stage_code,grade_level,active)
+  insert into public.learners(user_id,created_by,display_name,country_code,curriculum_code,stage_code,grade_level, active)
   values(null,v_uid,v_name,v_country,v_curriculum,v_stage,v_grade,true)
   returning id into v_id;
   insert into public.guardian_learner_links(
