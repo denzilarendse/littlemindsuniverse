@@ -7,6 +7,11 @@ declare
   v_learner_id uuid := '40000000-0000-0000-0000-000000000004';
   v_mismatch_user uuid := '50000000-0000-0000-0000-000000000005';
   v_mismatch_id uuid := '60000000-0000-0000-0000-000000000006';
+  v_legacy_user uuid := '90000000-0000-0000-0000-000000000009';
+  v_legacy_id uuid := '91000000-0000-0000-0000-000000000010';
+  v_legacy_created uuid;
+  v_legacy_item public.learning_items;
+  v_legacy_session uuid;
   v_classroom uuid := '70000000-0000-0000-0000-000000000007';
   v_skill uuid := '80000000-0000-0000-0000-000000000008';
   v_item public.learning_items;
@@ -18,7 +23,8 @@ begin
     (v_parent,'parent','Parent'),
     (v_teacher,'teacher','Teacher'),
     (v_learner_user,'learner','Learner'),
-    (v_mismatch_user,'learner','Other learner');
+    (v_mismatch_user,'learner','Other learner'),
+    (v_legacy_user,'learner','Legacy learner');
 
   perform set_config('request.jwt.claim.sub',v_parent::text,true);
   v_created := public.create_managed_learner('Grade-aware child','F57','CAPS','ZA','5');
@@ -28,16 +34,22 @@ begin
   if (select stage_code from public.learners where id=v_created) <> 'F57' then
     raise exception 'Developmental stage was not preserved separately.';
   end if;
+  v_legacy_created := public.create_managed_learner('Legacy RPC caller','F57','CAPS','ZA');
+  if (select grade_level from public.learners where id=v_legacy_created) is not null then
+    raise exception 'Four-argument onboarding call must remain compatible and ungraded.';
+  end if;
 
   insert into public.learners(id,user_id,created_by,display_name,country_code,curriculum_code,stage_code,active,grade_level)
   values
     (v_learner_id,v_learner_user,v_teacher,'Grade five learner','ZA','CAPS','F57',true,'5'),
-    (v_mismatch_id,v_mismatch_user,v_teacher,'Grade six learner','ZA','CAPS','F57',true,'6');
+    (v_mismatch_id,v_mismatch_user,v_teacher,'Grade six learner','ZA','CAPS','F57',true,'6'),
+    (v_legacy_id,v_legacy_user,v_teacher,'Legacy ungraded learner','ZA','CAPS','F57',true,null);
   insert into public.classrooms(id,teacher_profile_id,name,curriculum_code,active)
   values(v_classroom,v_teacher,'Grade-aware test class','CAPS',true);
   insert into public.classroom_members(classroom_id,learner_id,status) values
     (v_classroom,v_learner_id,'active'),
-    (v_classroom,v_mismatch_id,'active');
+    (v_classroom,v_mismatch_id,'active'),
+    (v_classroom,v_legacy_id,'active');
   insert into public.skills(id,curriculum_code,stage_code,active)
   values(v_skill,'CAPS','F57',true);
 
@@ -87,6 +99,20 @@ begin
     where session_id=v_session and metadata->>'curriculumGrade'='5'
   ) then
     raise exception 'Learning event did not preserve trusted grade.';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_teacher::text,true);
+  v_legacy_item := public.create_teacher_draft_with_skill(
+    v_classroom,'Unscoped legacy task','Mathematics','Complete the task.',2::smallint,v_skill,null
+  );
+  perform public.publish_teacher_learning_item(v_legacy_item.id,array[v_legacy_id]);
+
+  perform set_config('request.jwt.claim.sub',v_legacy_user::text,true);
+  v_legacy_session := public.start_milo_learning_session_v2(
+    v_legacy_id,v_legacy_item.id,null,'adaptive_practice','practice',2::smallint,'{}'::jsonb
+  );
+  if (select metadata ? 'curriculumGrade' from public.milo_learning_sessions where id=v_legacy_session) then
+    raise exception 'Legacy ungraded learner should not receive an inferred school grade.';
   end if;
 end;
 $$;
