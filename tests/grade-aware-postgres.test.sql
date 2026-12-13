@@ -18,6 +18,7 @@ declare
   v_session uuid;
   v_created uuid;
   v_rejected boolean;
+  v_topic_count integer;
 begin
   insert into public.profiles(id,role,display_name) values
     (v_parent,'parent','Parent'),
@@ -70,6 +71,11 @@ begin
     (v_classroom,v_legacy_id,'active');
   insert into public.skills(id,curriculum_code,stage_code,active)
   values(v_skill,'CAPS','F57',true);
+  insert into public.curriculum_topics(
+    curriculum_code,curriculum_version,grade_level,subject_code,topic_id,topic_names,caps_reference,review_status
+  ) values
+    ('CAPS','milo-curriculum-v1.0','5','MATH','G5-MATH-01','{"en":"Fractions and Decimals"}'::jsonb,'CAPS Grade 5 Mathematics','approved'),
+    ('CAPS','milo-curriculum-v1.0','6','MATH','G6-MATH-01','{"en":"Algebra and Fractions"}'::jsonb,'CAPS Grade 6 Mathematics','draft');
 
   perform set_config('request.jwt.claim.sub',v_teacher::text,true);
   v_item := public.create_teacher_draft_with_skill(
@@ -77,6 +83,30 @@ begin
   );
   if v_item.curriculum_grade <> '5' then
     raise exception 'Teacher draft did not retain curriculum grade.';
+  end if;
+  select count(*) into v_topic_count from public.get_teacher_curriculum_topics('5');
+  if v_topic_count <> 1 then
+    raise exception 'Teacher topic browser must return approved grade topics only.';
+  end if;
+  select count(*) into v_topic_count from public.get_teacher_curriculum_topics('6');
+  if v_topic_count <> 0 then
+    raise exception 'Draft curriculum topics must not be selectable.';
+  end if;
+  if not public.set_teacher_learning_item_topic(v_item.id,'G5-MATH-01') then
+    raise exception 'Teacher could not map the approved curriculum topic.';
+  end if;
+  select * into v_item from public.learning_items where id=v_item.id;
+  if v_item.curriculum_topic_id <> 'G5-MATH-01' or v_item.curriculum_version <> 'milo-curriculum-v1.0' then
+    raise exception 'Learning item did not retain topic and corpus version.';
+  end if;
+  v_rejected := false;
+  begin
+    perform public.set_teacher_learning_item_topic(v_item.id,'G6-MATH-01');
+  exception when others then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'A draft topic from another grade must not be assignable.';
   end if;
 
   v_rejected := false;
