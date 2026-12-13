@@ -75,3 +75,10 @@ test('Milo loads grade and topic metadata from trusted database fields', () => {
   assert.match(api, /School grade \(trusted learner record\)/);
   assert.match(api, /Assigned curriculum topic ID/);
 });
+
+test('teacher publishing blocks grade or curriculum mismatches before assigning learners', () => {
+  assert.match(migration, /create or replace function public\.publish_teacher_learning_item/i);
+  assert.match(migration, /l\.grade_level is distinct from v_item\.curriculum_grade/i);
+  assert.match(migration, /l\.curriculum_code is distinct from v_item\.curriculum_code/i);
+  assert.match(migration, /Every selected learner must have the item school grade and curriculum recorded/i);
+});
