@@ -80,6 +80,9 @@ jobs:
             IF to_regprocedure('public.set_teacher_learning_item_topic(uuid,text)') IS NOT NULL THEN
               RAISE EXCEPTION 'Rollback did not remove teacher topic mapping RPC';
             END IF;
+            IF to_regprocedure('public.enforce_approved_curriculum_topic_on_publish()') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove curriculum topic trigger function';
+            END IF;
             IF to_regprocedure('public.set_guardian_learner_grade(uuid,text)') IS NOT NULL THEN
               RAISE EXCEPTION 'Rollback did not remove guardian grade RPC';
             END IF;
