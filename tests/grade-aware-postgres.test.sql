@@ -19,6 +19,7 @@ declare
   v_created uuid;
   v_rejected boolean;
   v_topic_count integer;
+  v_recipient_status public.recipient_learning_status;
 begin
   insert into public.profiles(id,role,display_name) values
     (v_parent,'parent','Parent'),
@@ -124,15 +125,24 @@ begin
   values(v_parent,v_learner_id,true,true);
 
   perform set_config('request.jwt.claim.sub',v_parent::text,true);
-  v_rejected := false;
-  begin
-    perform public.set_guardian_learner_grade(v_learner_id,'6');
-  exception when others then
-    v_rejected := true;
-  end;
-  if not v_rejected then
-    raise exception 'Grade change must be blocked while conflicting grade-scoped work remains assigned.';
-  end if;
+  foreach v_recipient_status in array array[
+    'assigned'::public.recipient_learning_status,
+    'started'::public.recipient_learning_status,
+    'submitted'::public.recipient_learning_status
+  ] loop
+    update public.learning_item_recipients
+    set status=v_recipient_status
+    where learning_item_id=v_item.id and learner_id=v_learner_id;
+    v_rejected := false;
+    begin
+      perform public.set_guardian_learner_grade(v_learner_id,'6');
+    exception when others then
+      v_rejected := true;
+    end;
+    if not v_rejected then
+      raise exception 'Grade change must be blocked while conflicting work is %.',v_recipient_status;
+    end if;
+  end loop;
   update public.learning_item_recipients
   set status='reviewed'::public.recipient_learning_status
   where learning_item_id=v_item.id and learner_id=v_learner_id;
