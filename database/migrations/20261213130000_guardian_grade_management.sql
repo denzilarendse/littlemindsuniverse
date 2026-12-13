@@ -37,7 +37,7 @@ begin
     from public.learning_item_recipients lir
     join public.learning_items li on li.id = lir.learning_item_id
     where lir.learner_id = p_learner_id
-      and lir.status = 'assigned'::public.recipient_learning_status
+      and lir.status in ('assigned'::public.recipient_learning_status,'started'::public.recipient_learning_status,'submitted'::public.recipient_learning_status)
       and li.status = 'published'::public.learning_item_status
       and li.curriculum_grade is not null
       and li.curriculum_grade is distinct from v_grade
