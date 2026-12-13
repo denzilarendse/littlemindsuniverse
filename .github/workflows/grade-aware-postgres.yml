@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'database/migrations/20261213120000_grade_aware_curriculum_foundation.sql'
+      - 'database/migrations/20261213130000_guardian_grade_management.sql'
       - 'tests/fixtures/grade-aware-postgres-baseline.sql'
       - 'tests/grade-aware-postgres.test.sql'
       - '.github/workflows/grade-aware-postgres.yml'
@@ -45,6 +46,7 @@ jobs:
           {
             printf 'BEGIN;\n'
             cat database/migrations/20261213120000_grade_aware_curriculum_foundation.sql
+            cat database/migrations/20261213130000_guardian_grade_management.sql
             printf '\n'
             cat tests/grade-aware-postgres.test.sql
             printf '\nROLLBACK;\n'
