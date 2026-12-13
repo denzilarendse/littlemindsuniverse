@@ -89,9 +89,9 @@ test('teacher assignment picker shows each learner school grade before publishin
 });
 
 test('migration function definitions are complete and not interleaved', () => {
-  const definitions = migration.match(/create (?:or replace )?function public\\.[a-z_0-9]+/gi) || [];
+  const definitions = migration.match(/create (?:or replace )?function public\.[a-z_0-9]+/gi) || [];
   assert.equal(definitions.length, 4);
-  assert.equal((migration.match(/\\$function\\$/g) || []).length, 8);
-  assert.doesNotMatch(migration, /v_country !~ '\\^\\[A-Z\\]\\{2\\}\\s*\\n\\s*p_learner_id/i);
-  assert.doesNotMatch(migration, /start_milo_learning_session_v2\\(create or replace/i);
+  assert.equal((migration.match(/\$function\$/g) || []).length, 8);
+  assert.equal(migration.includes("if v_country !~ '^[A-Z]{2}\n  p_learner_id"), false);
+  assert.equal(migration.includes("start_milo_learning_session_v2(create or replace"), false);
 });
