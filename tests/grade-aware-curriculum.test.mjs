@@ -148,7 +148,7 @@ test('teacher UI exposes approved grade-specific CAPS topics and saves selected 
 });
 
 test('Milo resolves only approved curriculum topic metadata from trusted server catalogue', () => {
-  assert.match(api, /curriculum_topics\?select=topic_names,caps_reference/);
+  assert.match(api, /curriculum_topics\\?select=topic_names,topic_content,cognitive_levels,caps_reference/);
   assert.match(api, /review_status=eq\.approved/);
   assert.match(api, /The assigned curriculum topic is no longer approved/);
   assert.match(api, /trusted\.curriculumTopicName/);
