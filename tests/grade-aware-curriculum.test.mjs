@@ -121,3 +121,19 @@ test('parent dashboard exposes a school-grade editor without changing developmen
   assert.match(app, /does not change their LittleMinds developmental stage/i);
   assert.match(app, /state\.learner\.grade_level/);
 });
+
+test('curriculum topic catalogue exposes only educator-approved grade-scoped topics', () => {
+  assert.match(topicCatalogue, /create table if not exists public\.curriculum_topics/i);
+  assert.match(topicCatalogue, /review_status='approved'/i);
+  assert.match(topicCatalogue, /get_teacher_curriculum_topics/i);
+  assert.match(topicCatalogue, /ct\.grade_level=v_grade/i);
+  assert.match(topicCatalogue, /enable row level security/i);
+  assert.match(topicCatalogue, /revoke all on public\.curriculum_topics from public, anon, authenticated/i);
+});
+
+test('teacher topic mapping is draft-only and publish-time approval is enforced', () => {
+  assert.match(topicCatalogue, /v_item\.status <> 'draft'/i);
+  assert.match(topicCatalogue, /set_teacher_learning_item_topic/i);
+  assert.match(topicCatalogue, /before insert or update of status,curriculum_code,curriculum_grade,curriculum_topic_id,curriculum_version/i);
+  assert.match(topicCatalogue, /selected curriculum topic is not approved/i);
+});
