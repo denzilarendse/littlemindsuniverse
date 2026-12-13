@@ -610,6 +610,10 @@ Curriculum: ${String(effectiveCurriculum).slice(0, 100)}.
 School grade (trusted learner record): ${trusted.gradeLevel || 'not recorded; do not infer from age or stage'}.
 Assigned curriculum topic ID: ${trusted.curriculumTopicId || 'not specified'}.
 Curriculum corpus version: ${trusted.curriculumVersion || 'not specified'}.
+CAPS source reference: ${trusted.curriculumTopicReference || 'not recorded'}. If a topic reference is not recorded, do not invent a CAPS page, term or ATP reference.
+Curriculum learning outcomes: ${(trusted.curriculumTopicOutcomes || []).slice(0, 8).map(x => String(x).slice(0, 240)).join('; ') || 'not recorded; do not invent official outcomes'}.
+Curriculum key concepts: ${(trusted.curriculumTopicConcepts || []).slice(0, 12).map(x => String(x).slice(0, 100)).join(', ') || 'not recorded'}.
+Expected cognitive levels: ${(trusted.curriculumCognitiveLevels || []).slice(0, 6).join(', ') || 'not recorded'}.
 Subject: ${String(effectiveSubject).slice(0, 100)}.
 ${effectiveTopic ? `Trusted curriculum topic: ${String(effectiveTopic).slice(0, 120)}.` : ''}
 Session mode: ${sessionMode}.
