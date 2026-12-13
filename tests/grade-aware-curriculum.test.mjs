@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const migration = fs.readFileSync(path.join(root, 'database/migrations/20261213120000_grade_aware_curriculum_foundation.sql'), 'utf8');
+const gradeManagement = fs.readFileSync(path.join(root, 'database/migrations/20261213130000_guardian_grade_management.sql'), 'utf8');
+const topicCatalogue = fs.readFileSync(path.join(root, 'database/migrations/20261213140000_curriculum_topic_catalogue.sql'), 'utf8');
 const api = fs.readFileSync(path.join(root, 'api/milo.js'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'assets/app.js'), 'utf8');
 
