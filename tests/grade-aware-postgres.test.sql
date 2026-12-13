@@ -72,10 +72,10 @@ begin
   insert into public.skills(id,curriculum_code,stage_code,active)
   values(v_skill,'CAPS','F57',true);
   insert into public.curriculum_topics(
-    curriculum_code,curriculum_version,grade_level,subject_code,topic_id,topic_names,caps_reference,review_status
+    curriculum_code,curriculum_version,grade_level,subject_code,topic_id,topic_names,caps_reference,review_status,reviewed_by,reviewed_at
   ) values
-    ('CAPS','milo-curriculum-v1.0','5','MATH','G5-MATH-01','{"en":"Fractions and Decimals"}'::jsonb,'CAPS Grade 5 Mathematics','approved'),
-    ('CAPS','milo-curriculum-v1.0','6','MATH','G6-MATH-01','{"en":"Algebra and Fractions"}'::jsonb,'CAPS Grade 6 Mathematics','draft');
+    ('CAPS','milo-curriculum-v1.0','5','MATH','G5-MATH-01','{"en":"Fractions and Decimals","af":"Breuke en Desimale","xh":"Amaqhezu neeDesimali"}'::jsonb,'CAPS Grade 5 Mathematics','approved',v_teacher,now()),
+    ('CAPS','milo-curriculum-v1.0','6','MATH','G6-MATH-01','{"en":"Algebra and Fractions","af":"Algebra en Breuke","xh":"I-algebra namaQhezu"}'::jsonb,'CAPS Grade 6 Mathematics','draft',null,null);
 
   perform set_config('request.jwt.claim.sub',v_teacher::text,true);
   v_item := public.create_teacher_draft_with_skill(
