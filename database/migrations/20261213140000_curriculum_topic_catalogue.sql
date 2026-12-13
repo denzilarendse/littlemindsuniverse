@@ -7,6 +7,8 @@ create table if not exists public.curriculum_topics (
   subject_code text not null,
   topic_id text not null,
   topic_names jsonb not null,
+  topic_content jsonb not null default '{}'::jsonb,
+  cognitive_levels text[] not null default '{}',
   caps_reference text not null,
   source_reference text,
   review_status text not null default 'draft',
@@ -39,6 +41,8 @@ returns table(
   curriculum_version text,
   subject_code text,
   topic_names jsonb,
+  topic_content jsonb,
+  cognitive_levels text[],
   caps_reference text
 )
 language plpgsql
@@ -54,7 +58,7 @@ begin
     raise exception 'A valid school grade is required to browse curriculum topics.';
   end if;
   return query
-  select ct.topic_id,ct.curriculum_version,ct.subject_code,ct.topic_names,ct.caps_reference
+  select ct.topic_id,ct.curriculum_version,ct.subject_code,ct.topic_names,ct.topic_content,ct.cognitive_levels,ct.caps_reference
   from public.curriculum_topics ct
   where ct.curriculum_code='CAPS'
     and ct.grade_level=v_grade
