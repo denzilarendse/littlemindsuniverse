@@ -120,6 +120,28 @@ begin
   end if;
 
   perform public.publish_teacher_learning_item(v_item.id,array[v_learner_id]);
+  insert into public.guardian_learner_links(guardian_profile_id,learner_id,primary_guardian,verified)
+  values(v_parent,v_learner_id,true,true);
+
+  perform set_config('request.jwt.claim.sub',v_parent::text,true);
+  v_rejected := false;
+  begin
+    perform public.set_guardian_learner_grade(v_learner_id,'6');
+  exception when others then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Grade change must be blocked while conflicting grade-scoped work remains assigned.';
+  end if;
+  update public.learning_item_recipients
+  set status='completed'::public.recipient_learning_status
+  where learning_item_id=v_item.id and learner_id=v_learner_id;
+  if not public.set_guardian_learner_grade(v_learner_id,'6') then
+    raise exception 'Primary guardian grade change after assigned work completion failed.';
+  end if;
+  if not public.set_guardian_learner_grade(v_learner_id,'5') then
+    raise exception 'Primary guardian could not restore grade after work completion.';
+  end if;
 
   perform set_config('request.jwt.claim.sub',v_learner_user::text,true);
   v_rejected := false;
