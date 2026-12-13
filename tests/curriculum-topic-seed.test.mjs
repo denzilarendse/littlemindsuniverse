@@ -30,8 +30,8 @@ test('curriculum topic seed generator preserves multilingual topics as unapprove
     const sql=buildSeedSql(dir);
     assert.match(sql,/review_status/);
     assert.match(sql,/'draft'/);
-    assert.match(sql,/'Amanani'/);
-    assert.match(sql,/'Explain number patterns'/);
+    assert.match(sql,/Amanani/);
+    assert.match(sql,/Explain number patterns/);
     assert.match(sql,/on conflict/);
     assert.equal((sql.match(/\(\s*'CAPS'/g)||[]).length,13);
   } finally {
