@@ -154,3 +154,9 @@ test('Milo resolves only approved curriculum topic metadata from trusted server 
   assert.match(api, /trusted\.curriculumTopicName/);
   assert.match(api, /CAPS source reference/);
 });
+
+test('teacher draft restoration preserves selected school grade and curriculum topic', () => {
+  assert.match(app, /grade:String\(d\.grade\|\|''\)/);
+  assert.match(app, /topicId:String\(d\.topicId\|\|''\)/);
+  assert.match(app, /topicId:\$\('#lessonTopic'\)\?\.value\|\|''/);
+});
