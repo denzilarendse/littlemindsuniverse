@@ -6,6 +6,7 @@ on:
     paths:
       - 'database/migrations/20261213120000_grade_aware_curriculum_foundation.sql'
       - 'database/migrations/20261213130000_guardian_grade_management.sql'
+      - 'database/migrations/20261213130000_guardian_grade_management.sql'
       - 'tests/fixtures/grade-aware-postgres-baseline.sql'
       - 'tests/grade-aware-postgres.test.sql'
       - '.github/workflows/grade-aware-postgres.yml'
@@ -64,6 +65,9 @@ jobs:
               WHERE table_schema='public' AND table_name='learners' AND column_name='grade_level'
             ) THEN
               RAISE EXCEPTION 'Rollback did not remove grade_level';
+            END IF;
+            IF to_regprocedure('public.set_guardian_learner_grade(uuid,text)') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove guardian grade RPC';
             END IF;
             IF to_regprocedure('public.create_managed_learner(text,text,text,text,text)') IS NOT NULL THEN
               RAISE EXCEPTION 'Rollback did not remove replacement learner RPC';
