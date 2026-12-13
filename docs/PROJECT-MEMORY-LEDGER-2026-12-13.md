@@ -42,7 +42,7 @@ Safely extend the September LMU baseline with trusted school-grade support and c
 - A local SQL seed was prepared with every row marked `draft`; it has not been applied to any database. The teacher topic selector remains empty until individual topic records are reviewed and approved.
 
 ## Verification evidence
-- PostgreSQL 17 contract run #34: PASS. Tests cover parent grade onboarding, legacy ungraded compatibility, verified primary guardian grade edits, lockout for assigned/started/submitted grade-specific work, approved-only topic selection, grade/version topic mapping, publication/session enforcement and transaction rollback.
+- PostgreSQL 17 contract run #36: PASS, including legacy six-argument teacher draft compatibility and grade-change lockout for assigned, started and submitted work.\n- PostgreSQL 17 contract run #34: PASS. Tests cover parent grade onboarding, legacy ungraded compatibility, verified primary guardian grade edits, lockout for assigned/started/submitted grade-specific work, approved-only topic selection, grade/version topic mapping, publication/session enforcement and transaction rollback.
 - Earlier PostgreSQL runs #8, #23, #25, #26, #28, #31 and #32 also passed their respective migration slices.
 - Previous web/public release runs passed the web source check/build and shipped runtime dependency audit; unsigned Android release candidates were generated. Current full web and Android runs for the latest commit were still in progress at the last check.
 - Runtime dependency audit: zero shipped-runtime vulnerabilities.
