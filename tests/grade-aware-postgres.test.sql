@@ -134,7 +134,7 @@ begin
     raise exception 'Grade change must be blocked while conflicting grade-scoped work remains assigned.';
   end if;
   update public.learning_item_recipients
-  set status='completed'::public.recipient_learning_status
+  set status='reviewed'::public.recipient_learning_status
   where learning_item_id=v_item.id and learner_id=v_learner_id;
   if not public.set_guardian_learner_grade(v_learner_id,'6') then
     raise exception 'Primary guardian grade change after assigned work completion failed.';
