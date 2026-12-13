@@ -18,6 +18,7 @@ test('every rendered data-action control has an explicit wire binding', () => {
     'auth',
     'create-class',
     'create-lesson',
+    'edit-learner-grade',
     'join-classroom',
     'milo-continue-curriculum',
     'milo-finish',

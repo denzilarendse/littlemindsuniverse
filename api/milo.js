@@ -178,6 +178,14 @@ async function resolveTrustedLearningContext({
     subject: null,
     curriculum: null,
     stageCode: null,
+    gradeLevel: null,
+    curriculumTopicId: null,
+    curriculumVersion: null,
+    curriculumTopicName: null,
+    curriculumTopicReference: null,
+    curriculumTopicOutcomes: [],
+    curriculumTopicConcepts: [],
+    curriculumCognitiveLevels: [],
     age: Number.isFinite(Number(requestedAge)) ? Math.min(18, Math.max(2, Number(requestedAge))) : null,
     learningLanguage: null,
     homeLanguage: null
@@ -186,7 +194,7 @@ async function resolveTrustedLearningContext({
   if (role !== 'learner') return base;
 
   const learners = await adminGet(
-    'learners?select=id,user_id,birth_date,country_code,curriculum_code,stage_code,home_language,learning_language,second_language&user_id=eq.'
+    'learners?select=id,user_id,birth_date,country_code,curriculum_code,stage_code,grade_level,home_language,learning_language,second_language&user_id=eq.'
       + encodeURIComponent(user.id)
       + '&active=eq.true&limit=1'
   );
@@ -198,6 +206,7 @@ async function resolveTrustedLearningContext({
     learnerId: learner.id,
     curriculum: learner.curriculum_code || null,
     stageCode: learner.stage_code || null,
+    gradeLevel: learner.grade_level || null,
     age: ageFromBirthDate(learner.birth_date) || ageForStage(learner.stage_code) || base.age,
     learningLanguage: learner.learning_language || learner.home_language || null,
     homeLanguage: learner.home_language || null
@@ -218,7 +227,7 @@ async function resolveTrustedLearningContext({
   }
 
   const items = await adminGet(
-    'learning_items?select=id,item_type,day_role,content_json,curriculum_code,subject&id=eq.'
+    'learning_items?select=id,item_type,day_role,content_json,curriculum_code,curriculum_grade,curriculum_topic_id,curriculum_version,subject&id=eq.'
       + encodeURIComponent(learningItemId)
       + '&limit=1'
   );
@@ -231,6 +240,30 @@ async function resolveTrustedLearningContext({
     || dayRole === 'sunday_assessment';
   const configuredHelp = optionalConfiguredHelp(item.content_json);
   const level = assessment ? (configuredHelp ?? 1) : (configuredHelp ?? clamp(requestedHelpLevel));
+  let curriculumTopicName = null;
+  let curriculumTopicReference = null;
+  let curriculumTopicOutcomes = [];
+  let curriculumTopicConcepts = [];
+  let curriculumCognitiveLevels = [];
+  if (item.curriculum_topic_id) {
+    const topics = await adminGet(
+      'curriculum_topics?select=topic_names,topic_content,cognitive_levels,caps_reference&curriculum_code=eq.'
+        + encodeURIComponent(item.curriculum_code || trusted.curriculum || 'CAPS')
+        + '&curriculum_version=eq.' + encodeURIComponent(item.curriculum_version || '')
+        + '&grade_level=eq.' + encodeURIComponent(item.curriculum_grade || '')
+        + '&topic_id=eq.' + encodeURIComponent(item.curriculum_topic_id)
+        + '&review_status=eq.approved&limit=1'
+    );
+    const topic = Array.isArray(topics) ? topics[0] : null;
+    if (!topic) throw new HttpError(409, 'The assigned curriculum topic is no longer approved. Ask the teacher to review this learning item.');
+    const names = topic.topic_names && typeof topic.topic_names === 'object' ? topic.topic_names : {};
+    curriculumTopicName = names[trusted.learningLanguage] || names.en || null;
+    curriculumTopicReference = topic.caps_reference || null;
+    const content = topic.topic_content && typeof topic.topic_content === 'object' ? topic.topic_content : {};
+    curriculumTopicOutcomes = content.learning_outcomes?.[trusted.learningLanguage] || content.learning_outcomes?.en || [];
+    curriculumTopicConcepts = content.key_concepts?.[trusted.learningLanguage] || content.key_concepts?.en || [];
+    curriculumCognitiveLevels = Array.isArray(topic.cognitive_levels) ? topic.cognitive_levels : [];
+  }
 
   return {
     ...trusted,
@@ -238,7 +271,15 @@ async function resolveTrustedLearningContext({
     level,
     learningItemId,
     subject: item.subject || assignment.subject || null,
-    curriculum: item.curriculum_code || assignment.curriculum_code || trusted.curriculum
+    curriculum: item.curriculum_code || assignment.curriculum_code || trusted.curriculum,
+    gradeLevel: trusted.gradeLevel,
+    curriculumTopicId: item.curriculum_topic_id || null,
+    curriculumVersion: item.curriculum_version || null,
+    curriculumTopicName,
+    curriculumTopicReference,
+    curriculumTopicOutcomes,
+    curriculumTopicConcepts,
+    curriculumCognitiveLevels
   };
 }
 
@@ -553,7 +594,7 @@ export async function createMiloReply(req) {
     : null;
   const effectiveCurriculum = trusted.curriculum || context.curriculum || 'country curriculum first';
   const effectiveSubject = trustedTutorSkill?.subject || trusted.subject || String(context.subject || 'general learning').slice(0, 100);
-  const effectiveTopic = trustedTutorSkill?.name || null;
+  const effectiveTopic = trustedTutorSkill?.name || trusted.curriculumTopicName || null;
   const reviewedMasteryGuidance = masteryGuidance(masteryRows);
   const assessmentGuidance = trusted.assessment
     ? `ASSESSMENT MODE: protect independent evidence. This assessment context was derived from a server-authorized assigned learning item. Apply only help level ${level}. Never reveal, complete, verify or substantially narrow the learner's answer beyond that authorized help level.`
@@ -566,6 +607,13 @@ export async function createMiloReply(req) {
 Learner age: ${safeAge}.
 Learner stage: ${stage.label} (${stage.code}).
 Curriculum: ${String(effectiveCurriculum).slice(0, 100)}.
+School grade (trusted learner record): ${trusted.gradeLevel || 'not recorded; do not infer from age or stage'}.
+Assigned curriculum topic ID: ${trusted.curriculumTopicId || 'not specified'}.
+Curriculum corpus version: ${trusted.curriculumVersion || 'not specified'}.
+CAPS source reference: ${trusted.curriculumTopicReference || 'not recorded'}. If a topic reference is not recorded, do not invent a CAPS page, term or ATP reference.
+Curriculum learning outcomes: ${(trusted.curriculumTopicOutcomes || []).slice(0, 8).map(x => String(x).slice(0, 240)).join('; ') || 'not recorded; do not invent official outcomes'}.
+Curriculum key concepts: ${(trusted.curriculumTopicConcepts || []).slice(0, 12).map(x => String(x).slice(0, 100)).join(', ') || 'not recorded'}.
+Expected cognitive levels: ${(trusted.curriculumCognitiveLevels || []).slice(0, 6).join(', ') || 'not recorded'}.
 Subject: ${String(effectiveSubject).slice(0, 100)}.
 ${effectiveTopic ? `Trusted curriculum topic: ${String(effectiveTopic).slice(0, 120)}.` : ''}
 Session mode: ${sessionMode}.

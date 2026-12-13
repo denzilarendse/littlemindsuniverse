@@ -1,0 +1,94 @@
+name: grade-aware-postgres-contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'database/migrations/20261213120000_grade_aware_curriculum_foundation.sql'
+      - 'database/migrations/20261213130000_guardian_grade_management.sql'
+      - 'database/migrations/20261213140000_curriculum_topic_catalogue.sql'
+      - 'database/migrations/20261213130000_guardian_grade_management.sql'
+      - 'tests/fixtures/grade-aware-postgres-baseline.sql'
+      - 'tests/grade-aware-postgres.test.sql'
+      - 'tests/grade-aware-curriculum.test.mjs'
+      - 'assets/app.js'
+      - 'api/milo.js'
+      - '.github/workflows/grade-aware-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-17-contract:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lmu_contract
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lmu_contract"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create isolated LMU dependency contract
+        shell: bash
+        run: |
+          PG_CONTAINER="$(docker ps --filter 'ancestor=postgres:17' --format '{{.ID}}' | head -n 1)"
+          test -n "$PG_CONTAINER"
+          docker exec -i "$PG_CONTAINER" psql -U postgres -d lmu_contract -v ON_ERROR_STOP=1 < tests/fixtures/grade-aware-postgres-baseline.sql
+      - name: Apply migration and exercise grade boundaries in a rollback transaction
+        shell: bash
+        run: |
+          PG_CONTAINER="$(docker ps --filter 'ancestor=postgres:17' --format '{{.ID}}' | head -n 1)"
+          test -n "$PG_CONTAINER"
+          {
+            printf 'BEGIN;\n'
+            cat database/migrations/20261213120000_grade_aware_curriculum_foundation.sql
+            cat database/migrations/20261213130000_guardian_grade_management.sql
+            cat database/migrations/20261213140000_curriculum_topic_catalogue.sql
+            printf '\n'
+            cat tests/grade-aware-postgres.test.sql
+            printf '\nROLLBACK;\n'
+          } | docker exec -i "$PG_CONTAINER" psql -U postgres -d lmu_contract -v ON_ERROR_STOP=1
+      - name: Confirm rollback restored the pre-migration schema
+        shell: bash
+        run: |
+          PG_CONTAINER="$(docker ps --filter 'ancestor=postgres:17' --format '{{.ID}}' | head -n 1)"
+          test -n "$PG_CONTAINER"
+          docker exec -i "$PG_CONTAINER" psql -U postgres -d lmu_contract -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='learners' AND column_name='grade_level'
+            ) THEN
+              RAISE EXCEPTION 'Rollback did not remove grade_level';
+            END IF;
+            IF to_regclass('public.curriculum_topics') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove curriculum topic catalogue';
+            END IF;
+            IF to_regprocedure('public.get_teacher_curriculum_topics(text)') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove curriculum topic browser RPC';
+            END IF;
+            IF to_regprocedure('public.set_teacher_learning_item_topic(uuid,text)') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove teacher topic mapping RPC';
+            END IF;
+            IF to_regprocedure('public.enforce_approved_curriculum_topic_on_publish()') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove curriculum topic trigger function';
+            END IF;
+            IF to_regprocedure('public.set_guardian_learner_grade(uuid,text)') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove guardian grade RPC';
+            END IF;
+            IF to_regprocedure('public.create_managed_learner(text,text,text,text,text)') IS NOT NULL THEN
+              RAISE EXCEPTION 'Rollback did not remove replacement learner RPC';
+            END IF;
+          END
+          $$;
+          SQL
