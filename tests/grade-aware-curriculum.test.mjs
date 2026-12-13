@@ -105,3 +105,19 @@ test('teacher assignment picker displays trusted grade or an explicit missing-gr
   assert.match(app, /select\('id,display_name,stage_code,grade_level'\)/);
   assert.match(app, /l\.grade_level\?'Grade '\+esc\(l\.grade_level\):'School grade not recorded'/);
 });
+
+test('existing learner grade management is restricted to verified primary guardians', () => {
+  assert.match(gradeManagement, /set_guardian_learner_grade/);
+  assert.match(gradeManagement, /gl\.verified = true[\s\S]*?gl\.primary_guardian = true/i);
+  assert.match(gradeManagement, /p\.role = 'parent'/i);
+  assert.match(gradeManagement, /grade_level = v_grade/i);
+  assert.match(gradeManagement, /revoke all on function public\.set_guardian_learner_grade[\s\S]*?from public, anon/i);
+  assert.match(gradeManagement, /grant execute on function public\.set_guardian_learner_grade[\s\S]*?to authenticated/i);
+});
+
+test('parent dashboard exposes a school-grade editor without changing developmental stage', () => {
+  assert.match(app, /data-action="edit-learner-grade"/);
+  assert.match(app, /rpc\('set_guardian_learner_grade'/);
+  assert.match(app, /does not change their LittleMinds developmental stage/i);
+  assert.match(app, /state\.learner\.grade_level/);
+});
