@@ -89,10 +89,7 @@ declare
   v_grade text := nullif(upper(trim(coalesce(p_grade_level, ''))), '');
 begin
   if v_uid is null then raise exception 'You must be signed in.'; end if;
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = v_uid and p.role = 'parent'::public.app_role
-  ) then
+  if not exists (select 1 from public.profiles p where p.id = v_uid and p.role = 'parent'::public.app_role) then
     raise exception 'Parent or guardian account required.';
   end if;
   if char_length(v_name) < 1 or char_length(v_name) > 80 then
@@ -101,35 +98,19 @@ begin
   if v_stage not in ('EE24','F57','DB810','CA1113','PA1415','EDGE1618') then
     raise exception 'Unsupported LittleMinds stage.';
   end if;
-  if v_country !~ '^[A-Z]{2}$' then
-    raise exception 'Country code must contain two letters.';
-  end if;
+  if v_country !~ '^[A-Z]{2}$' then raise exception 'Country code must contain two letters.'; end if;
   if v_grade is not null and v_grade not in ('R','1','2','3','4','5','6','7','8','9','10','11','12') then
     raise exception 'School grade must be R or a grade from 1 to 12.';
   end if;
-
-  insert into public.learners(
-    user_id, created_by, display_name, country_code,
-    curriculum_code, stage_code, grade_level, active
-  )
-  values (
-    null, v_uid, v_name, v_country,
-    v_curriculum, v_stage, v_grade, true
-  )
+  insert into public.learners(user_id,created_by,display_name,country_code,curriculum_code,stage_code,grade_level,active)
+  values(null,v_uid,v_name,v_country,v_curriculum,v_stage,v_grade,true)
   returning id into v_id;
-
   insert into public.guardian_learner_links(
-    guardian_profile_id, learner_id, relationship, primary_guardian,
-    can_receive_reports, can_approve_evidence,
-    can_receive_evidence_requests, can_receive_class_messages,
-    child_facing_label, verified, verified_at, verified_by
-  )
-  values (
-    v_uid, v_id, 'parent', true,
-    true, true, true, true,
-    'Parent', true, now(), v_uid
-  );
-
+    guardian_profile_id,learner_id,relationship,primary_guardian,
+    can_receive_reports,can_approve_evidence,
+    can_receive_evidence_requests,can_receive_class_messages,
+    child_facing_label,verified,verified_at,verified_by
+  ) values(v_uid,v_id,'parent',true,true,true,true,true,'Parent',true,now(),v_uid);
   return v_id;
 end;
 $function$;
@@ -330,7 +311,7 @@ begin
 end;
 $function$;
 
-create or replace function public.start_milo_learning_session_v2(create or replace function public.start_milo_learning_session_v2(
+create or replace function public.start_milo_learning_session_v2(
   p_learner_id uuid,
   p_learning_item_id uuid,
   p_skill_id uuid,
